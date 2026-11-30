@@ -49,7 +49,8 @@ main() {
     fail "glibc $glibc is too old. $need"
   fi
 
-  candidate() { apt-cache policy libwebkit2gtk-4.1-0 2>/dev/null | awk '/Candidate:/ {print $2}'; }
+  # apt translates "Candidate:" ("Кандидат:" under ru_RU), so read it in the C locale.
+  candidate() { LC_ALL=C apt-cache policy libwebkit2gtk-4.1-0 2>/dev/null | awk '/Candidate:/ {print $2}'; }
   local webkit
   webkit="$(candidate)"
   if [ -z "$webkit" ] || [ "$webkit" = "(none)" ]; then
@@ -64,7 +65,8 @@ main() {
   local url="https://github.com/$REPO/releases/latest/download/NetWrench-linux-$arch.deb"
   local tmp
   tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' EXIT
+  # Expanded now: the trap runs after main() returns, when the local $tmp is gone (set -u).
+  trap "rm -rf -- '$tmp'" EXIT
   chmod 755 "$tmp"   # apt's sandbox user must be able to read the package
   local deb="$tmp/netwrench.deb"
 
